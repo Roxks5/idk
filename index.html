@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Roblox Link Hider — Mask a private server link</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+    :root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    html,body{height:100%;margin:0}
+    body{
+      display:flex;align-items:center;justify-content:center;
+      background: radial-gradient(1200px 600px at 10% 20%, rgba(37,99,235,0.06), transparent 6%),
+                  radial-gradient(1000px 500px at 90% 80%, rgba(99,102,241,0.04), transparent 6%),
+                  linear-gradient(180deg,#f7fbff 0%, #f3f6fb 100%);
+      background-attachment: fixed;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      padding:24px;
+    }
+
+    /* subtle paper noise */
+    body::after{
+      content: "";position:fixed;inset:0;pointer-events:none;z-index:0;
+      background-image:repeating-linear-gradient(45deg,rgba(0,0,0,0.01) 0 1px, transparent 1px 6px);
+      opacity:0.35;mix-blend-mode:overlay;
+    }
+
+    .wrap{width:820px;max-width:96%;z-index:1}
+    .card{
+      background:linear-gradient(180deg,rgba(255,255,255,0.96),rgba(250,252,255,0.99));
+      border-radius:14px;padding:26px;box-shadow:0 12px 30px rgba(2,6,23,0.12);
+      border:1px solid rgba(16,24,40,0.04);
+      display:flex;flex-direction:column;gap:12px;align-items:stretch
+    }
+
+    header{display:flex;align-items:center;gap:14px}
+    .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:20px;box-shadow:0 6px 20px rgba(37,99,235,0.18)}
+
+    h1{margin:0;font-size:18px}
+    p.lead{margin:0;color:#334155}
+
+    .form{display:grid;grid-template-columns:1fr 260px;gap:12px;align-items:start}
+    @media (max-width:820px){ .form{grid-template-columns:1fr;}}
+
+    label{display:block;font-size:13px;color:#0f172a;margin-bottom:6px}
+    input[type=text]{width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(15,23,42,0.06);box-sizing:border-box;background:transparent}
+
+    .controls{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+    button{padding:10px 14px;border-radius:10px;border:0;background:#2563eb;color:#fff;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;color:#0f172a;border:1px solid rgba(15,23,42,0.06)}
+
+    .output{margin-top:10px;padding:14px;border-radius:10px;background:linear-gradient(180deg,#fbfdff,#ffffff);border:1px solid rgba(37,99,235,0.06);display:flex;flex-direction:column;gap:8px;align-items:center}
+    .masked-box{width:100%;display:flex;gap:8px;align-items:center}
+    .masked-preview{flex:1;padding:10px 12px;border-radius:8px;border:1px solid rgba(2,6,23,0.04);background:linear-gradient(180deg,#ffffff,#fbfdff);word-break:break-all}
+    .small{font-size:13px;color:#475569}
+
+    .meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .download{font-size:13px}
+
+    footer{margin-top:6px;font-size:12px;color:#64748b}
+
+    /* centered everything */
+    .center{display:flex;flex-direction:column;align-items:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card center">
+      <header>
+        <div class="logo">RL</div>
+        <div>
+          <h1>Roblox Link Hider</h1>
+          <p class="lead">Paste a Roblox private-server share URL (real destination) and an optional public game URL to display. The generated page will show the public game address but the clickable link will open the private server.</p>
+        </div>
+      </header>
+
+      <div class="form" style="width:100%">
+        <div>
+          <label for="target">Private / Target URL (real destination)</label>
+          <input id="target" type="text" placeholder="https://www.roblox.com/share?code=...&type=Server" value="" />
+
+          <div style="margin-top:10px">
+            <label for="display">Display URL (what visitors see)</label>
+            <input id="display" type="text" placeholder="https://www.roblox.com/games/8737602449/PLS-DONATE" />
+          </div>
+
+          <div class="controls">
+            <button id="generate">Generate Masked Page</button>
+            <button id="preview" class="ghost">Open Masked Page</button>
+            <button id="copy" class="ghost">Copy Masked URL</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+          <div style="font-size:13px;color:#0f172a;font-weight:600">Preview</div>
+          <div style="width:100%;height:140px;border-radius:10px;background:linear-gradient(180deg,#eef6ff,#ffffff);border:1px solid rgba(37,99,235,0.06);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box">
+            <div id="previewFrame" style="text-align:center">
+              <a id="previewLink" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 14px;border-radius:8px;background:#fff;border:1px solid rgba(2,6,23,0.04);text-decoration:none;color:#0f172a;font-weight:700">No link yet</a>
+              <div style="font-size:12px;color:#64748b;margin-top:6px">This is what visitors will see.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="output" id="output" hidden>
+        <div style="font-weight:700">Masked page ready</div>
+        <div class="masked-box">
+          <div class="masked-preview" id="maskedPreview">(masked link will appear here)</div>
+          <button id="maskedCopy" class="ghost" title="Copy masked link">Copy</button>
+        </div>
+        <div class="meta">
+          <div class="download">Download HTML: <a id="downloadLink" href="#">(generate first)</a></div>
+          <div class="small">Filename: <code id="filename">masked-roblox-link.html</code></div>
+        </div>
+        <footer>Tip: download the HTML and host it yourself for a permanent masked link.</footer>
+      </div>
+    </div>
+  </div>
+
+<script>
+function escapeHtml(s){return String(s).replace(/[&<>\"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}
+
+function makeMaskedHtml(targetUrl, displayUrl, title){
+  const safeTarget = escapeHtml(targetUrl || '#');
+  const safeDisplay = escapeHtml(displayUrl || targetUrl || 'Click to join');
+  const safeTitle = escapeHtml(title || 'Join Roblox');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${safeTitle}</title>
+<style>body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#f3f6fb}a{display:inline-block;padding:18px 24px;border-radius:10px;background:#fff;border:1px solid #e6e9ef;box-shadow:0 6px 24px rgba(2,6,23,0.06);text-decoration:none;color:#111827;font-weight:600}small{display:block;margin-top:8px;color:#6b7280}</style>
+</head>
+<body>
+  <div>
+    <a id="realLink" href="${safeTarget}" rel="noopener noreferrer" target="_blank">${safeDisplay}</a>
+    <small>Opened via join link — private server preserved</small>
+  </div>
+  <script>
+    (function(){
+      const a = document.getElementById('realLink');
+      if(!a.href || a.href === '#'){
+        a.textContent = 'No target URL provided.';
+        a.removeAttribute('href');
+      }
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+function downloadDataUrl(contents){
+  const blob = new Blob([contents], {type: 'text/html'});
+  return URL.createObjectURL(blob);
+}
+
+const targetInput = document.getElementById('target');
+const displayInput = document.getElementById('display');
+const generateBtn = document.getElementById('generate');
+const previewBtn = document.getElementById('preview');
+const copyBtn = document.getElementById('copy');
+const output = document.getElementById('output');
+const maskedPreview = document.getElementById('maskedPreview');
+const maskedCopy = document.getElementById('maskedCopy');
+const downloadLink = document.getElementById('downloadLink');
+const filenameEl = document.getElementById('filename');
+const previewLink = document.getElementById('previewLink');
+
+let currentBlobUrl = '';
+let currentHtml = '';
+let currentMaskedText = '';
+
+function setOutputVisible(show){ output.hidden = !show; }
+
+generateBtn.addEventListener('click', ()=>{
+  const target = targetInput.value.trim();
+  const display = displayInput.value.trim() || target || 'Join Roblox';
+  if(!target){
+    if(!confirm('No target URL provided. The generated page will not redirect anywhere. Continue?')) return;
+  }
+  const html = makeMaskedHtml(target, display, 'Join Roblox');
+  currentHtml = html;
+  if(currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+  currentBlobUrl = downloadDataUrl(html);
+  downloadLink.href = currentBlobUrl;
+  downloadLink.download = 'masked-roblox-link.html';
+  filenameEl.textContent = 'masked-roblox-link.html';
+
+  // Use the blob URL as the masked URL to share. Also keep a fallback text version.
+  currentMaskedText = currentBlobUrl;
+  maskedPreview.textContent = currentMaskedText;
+
+  // Update preview area to show the display text and link to the blob URL
+  previewLink.href = currentBlobUrl;
+  previewLink.textContent = display;
+
+  setOutputVisible(true);
+});
+
+previewBtn.addEventListener('click', ()=>{
+  if(!currentBlobUrl){ alert('Please generate the masked page first.'); return; }
+  window.open(currentBlobUrl, '_blank', 'noopener');
+});
+
+// copy the masked link; provide robust fallbacks
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    return true;
+  }catch(e){
+    try{ // fallback: use execCommand
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); return true;
+    }catch(e2){
+      return false;
+    }
+  }
+}
+
+copyBtn.addEventListener('click', async ()=>{
+  if(!currentMaskedText){ alert('Please generate the masked page first.'); return; }
+  const ok = await copyText(currentMaskedText);
+  if(ok){
+    // small visual feedback
+    copyBtn.textContent = 'Copied!';
+    setTimeout(()=>{ copyBtn.textContent = 'Copy Masked URL'; },1400);
+    alert('Masked URL copied to clipboard.');
+  } else {
+    // fallback to showing prompt with the url
+    prompt('Copy this masked URL manually:', currentMaskedText);
+  }
+});
+
+maskedCopy.addEventListener('click', async ()=>{
+  if(!currentMaskedText){ alert('Please generate the masked page first.'); return; }
+  const ok = await copyText(currentMaskedText);
+  if(ok){ maskedCopy.textContent = 'Copied!'; } else { maskedCopy.textContent = 'Copy failed'; }
+  setTimeout(()=>{ maskedCopy.textContent = 'Copy'; }, 1500);
+});
+
+// helpful paste behaviour
+window.addEventListener('paste', (ev)=>{
+  try{
+    const text = (ev.clipboardData || window.clipboardData).getData('text');
+    if(!text) return;
+    try{
+      const u = new URL(text.trim());
+      if(u.hostname.includes('roblox.com') && u.pathname.startsWith('/share')){
+        targetInput.value = text.trim();
+        const m = text.match(/placeId=(\d+)|universeId=(\d+)|games\/(\d+)\//i);
+        if(m){
+          const place = m[1]||m[2]||m[3];
+          displayInput.value = `https://www.roblox.com/games/${place}/Game`;
+        }
+      }
+    }catch(e){}
+  }catch(e){}
+});
+</script>
+</body>
+</html>
